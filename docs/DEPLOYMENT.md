@@ -44,6 +44,10 @@ python -m venv .venv
 .\.venv\Scripts\pyinstaller.exe --noconfirm --clean --windowed `
   --icon assets/icon.ico `
   --add-data "assets;assets" `
+  --collect-data latex2mathml `
+  --collect-data mathml2omml `
+  --collect-data docx `
+  --collect-data pptx `
   --name FormulaPaste `
   main.py
 ```
@@ -56,6 +60,10 @@ python -m venv .venv
 .\.venv\Scripts\pyinstaller.exe --noconfirm --clean --onefile --windowed `
   --icon assets/icon.ico `
   --add-data "assets;assets" `
+  --collect-data latex2mathml `
+  --collect-data mathml2omml `
+  --collect-data docx `
+  --collect-data pptx `
   --distpath dist/portable `
   --name FormulaPaste `
   main.py

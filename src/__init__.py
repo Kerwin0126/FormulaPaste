@@ -1,0 +1,1 @@
+"""FormulaPaste core package."""

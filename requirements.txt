@@ -1,0 +1,12 @@
+PySide6>=6.7.0
+markdown-it-py>=3.0.0
+mdit-py-plugins>=0.4.0
+latex2mathml>=3.77.0
+mathml2omml-as @ git+https://github.com/AlloteSoftware/mathml2omml_as.git
+python-docx>=1.1.0
+python-pptx>=1.0.0
+openpyxl>=3.1.0
+beautifulsoup4>=4.12.0
+lxml>=5.0.0
+pywin32>=306; platform_system == "Windows"
+pynput>=1.7.7

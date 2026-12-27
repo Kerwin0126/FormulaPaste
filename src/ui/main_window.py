@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 import re
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QDragEnterEvent, QDropEvent, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -94,6 +94,7 @@ class MainWindow(QMainWindow):
         self._current_target = TargetFormat.WORD
         self._current_result: ConversionResult | None = None
         self._current_file: Path | None = None
+        self._settings = QSettings("FormulaPaste", "FormulaPaste")
         self._hotkey_mgr = GlobalHotkeyManager()
         self._office_bridge = OfficeClipboardBridge()
 
@@ -592,11 +593,21 @@ class MainWindow(QMainWindow):
         except ClipboardError as exc:
             self.show_toast(str(exc))
 
+    def _get_saved_dir(self, key: str, fallback_key: str | None = None) -> str:
+        for k in (key, fallback_key):
+            if not k:
+                continue
+            val = self._settings.value(k, "", type=str)
+            if val and Path(val).is_dir():
+                return val
+        return ""
+
     def _open_file_dialog(self) -> None:
+        start_dir = self._get_saved_dir("last_open_dir", "last_export_dir")
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             "选择要转换的文件",
-            "",
+            start_dir,
             "文档文件 (*.md *.markdown *.txt *.html *.htm);;所有文件 (*.*)",
         )
         if file_path:
@@ -615,6 +626,7 @@ class MainWindow(QMainWindow):
             text = html_to_markdown_with_latex(text)
 
         self._current_file = path
+        self._settings.setValue("last_open_dir", str(path.parent))
         self._input_title.setText(f"源文件 · {path.name}")
         self.editor.setPlainText(text)
         self._run_conversion()
@@ -661,6 +673,8 @@ class MainWindow(QMainWindow):
 
         default_ext = self._current_target.default_extension
         default_name = self._build_export_filename(default_ext)
+        last_dir = self._get_saved_dir("last_export_dir", "last_open_dir")
+        initial_path = str(Path(last_dir) / default_name) if last_dir else default_name
 
         filters = (
             "Word 文档 (*.docx);;"
@@ -678,7 +692,7 @@ class MainWindow(QMainWindow):
         save_path, _ = QFileDialog.getSaveFileName(
             self,
             "导出转换后的文件",
-            default_name,
+            initial_path,
             filters,
             selected_filter,
         )
@@ -687,6 +701,7 @@ class MainWindow(QMainWindow):
 
         try:
             out = export_result(self._current_result, save_path)
+            self._settings.setValue("last_export_dir", str(out.parent))
             self.show_toast(f"导出成功: {out.name}")
         except Exception as exc:
             QMessageBox.critical(self, "导出失败", f"导出文件时出错:\n{exc}")

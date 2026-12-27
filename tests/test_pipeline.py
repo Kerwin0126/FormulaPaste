@@ -188,6 +188,12 @@ def test_gui_instantiation() -> None:
     assert win._btn_view_office.text() == "Word 预览"
     assert win._btn_copy.isEnabled()
     assert win._btn_copy.text() == "复制输出内容"
+    # Verify repeated show_toast calls do not grow the toast size
+    win.show_toast("已复制内容")
+    first_size = (win._toast_label.width(), win._toast_label.height())
+    for _ in range(5):
+        win.show_toast("已复制内容")
+    assert (win._toast_label.width(), win._toast_label.height()) == first_size, "Toast grew across calls!"
     from src.ui.help_dialog import HelpDialog
 
     dlg_light = HelpDialog(win, dark=False)

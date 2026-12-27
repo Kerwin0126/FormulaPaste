@@ -744,10 +744,10 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     def show_toast(self, message: str, duration_ms: int = 2200) -> None:
         self._toast_label.setText(message)
-        self._toast_label.adjustSize()
-        w = min(self._toast_label.width() + 24, self.width() - 40)
-        h = self._toast_label.height() + 8
-        self._toast_label.setFixedSize(w, h)
+        hint = self._toast_label.sizeHint()
+        w = min(hint.width() + 24, self.width() - 40)
+        h = hint.height() + 8
+        self._toast_label.resize(w, h)
         x = (self.width() - w) // 2
         y = self.height() - h - 54
         self._toast_label.move(x, y)

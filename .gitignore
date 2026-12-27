@@ -5,6 +5,7 @@ __pycache__/
 dist/
 build/
 *.spec
+*.lnk
 references/
 .DS_Store
 Thumbs.db

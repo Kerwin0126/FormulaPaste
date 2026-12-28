@@ -32,6 +32,13 @@ _LATEX_PREPROCESS_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\\displaystyle\b"), ""),
     (re.compile(r"\\textstyle\b"), ""),
     (re.compile(r"\\,"), r"\\;"),
+    # Normalize multiline environments not recognized by latex2mathml (e.g. aligned -> align)
+    (re.compile(r"\\begin\{(?:aligned\*?|align\*?|split|eqnarray\*?|flalign\*?)\}(?:\[[^\]]*\])?"), r"\\begin{align}"),
+    (re.compile(r"\\end\{(?:aligned\*?|align\*?|split|eqnarray\*?|flalign\*?)\}"), r"\\end{align}"),
+    (re.compile(r"\\begin\{(?:gathered\*?|gather\*?)\}(?:\[[^\]]*\])?"), r"\\begin{gather}"),
+    (re.compile(r"\\end\{(?:gathered\*?|gather\*?)\}"), r"\\end{gather}"),
+    (re.compile(r"\\begin\{equation\*?\}"), ""),
+    (re.compile(r"\\end\{equation\*?\}"), ""),
 ]
 
 _SIMPLE_SCRIPT_SYMBOLS: dict[str, str] = {
@@ -83,7 +90,11 @@ def preprocess_latex(latex: str) -> str:
     s = re.sub(r"\\tag\{[^}]*\}", "", s)
     for pattern, repl in _LATEX_PREPROCESS_RULES:
         s = pattern.sub(repl, s)
-    return s.strip()
+    s = s.strip()
+    # If raw multiline formula uses \\ without any \begin{...} environment, wrap in align
+    if r"\\" in s and r"\begin{" not in s:
+        s = f"\\begin{{align}}\n{s}\n\\end{{align}}"
+    return s
 
 
 def latex_to_mathml(latex: str, *, display: bool = False) -> str:
@@ -148,7 +159,13 @@ def _cleanup_omml_xml(omml: str) -> str:
 
 def mathml_to_omml(mathml: str, *, for_ooxml_file: bool = False) -> str:
     """Convert Presentation MathML XML string to clean Office OMML (<m:oMath>)."""
-    omml = mathml2omml.convert(mathml, name2codepoint)
+    # Defensively escape any bare '&' so XML SAX parser never fails
+    safe_mathml = re.sub(
+        r"&(?!(?:#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z][a-zA-Z0-9]*);)",
+        "&amp;",
+        mathml,
+    )
+    omml = mathml2omml.convert(safe_mathml, name2codepoint)
     omml = _cleanup_omml_xml(omml)
     if for_ooxml_file:
         omml = omml.replace("<m:oMath>", f'<m:oMath xmlns:m="{OMML_OOXML_NS}">', 1)

@@ -111,9 +111,19 @@ def test_edge_cases_from_user_feedback() -> None:
 **$10^3$ 倍（上千倍）** 与 **任务规则 $M_t, M_r$ 已知固定，只学前端符号接地网络 $\theta_{sg}$**
 
 $$\#RS(\varphi, D, sg^*) = \sum_{\alpha \in A} \mathbb{1}\left\{\bigwedge_{d \in D} (\varphi \circ \alpha)(sg^*(d)) = \varphi(sg^*(d))\right\}$$
+
+$$\begin{aligned}
+\sum_{a \in \mathcal{A}} \pi_\theta(a \mid s) \,\nabla_\theta \log \pi_\theta(a \mid s)\, b(s)
+&= b(s) \sum_{a \in \mathcal{A}} \nabla_\theta \pi_\theta(a \mid s) \\
+&= b(s)\, \nabla_\theta \underbrace{\sum_{a \in \mathcal{A}} \pi_\theta(a \mid s)}_{=\,1} = b(s) \cdot \mathbf{0} = \mathbf{0} \qquad \blacksquare
+\end{aligned}$$
 """
     # 1. Word HTML & Previews: bare superscript -> <sup>a,*</sup>, no redundant <m:box>, no leaked **
     w_res = convert_content(edge_md, TargetFormat.WORD)
+    assert w_res.formula_report.failed == 0, f"Unexpected formula failures: {w_res.formula_report.errors}"
+    assert "<mtable" in w_res.preview_html, "aligned formula did not render as MathML mtable"
+    assert "<m:m>" in w_res.clipboard_html, "aligned formula did not convert to OMML <m:m>"
+    assert 'class="fp-math-error"' not in w_res.preview_html, "preview contains formula conversion error"
     assert "<sup>a,*</sup>" in w_res.clipboard_html, "Bare superscript not converted to <sup>"
     assert "<m:box>" not in w_res.clipboard_html, "Redundant <m:box> still present in OMML"
     assert "**" not in w_res.preview_html, "Source preview leaked **"

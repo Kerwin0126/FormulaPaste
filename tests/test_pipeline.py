@@ -172,7 +172,32 @@ $$\begin{aligned}
     assert "xl-col" not in xl_out_html and "xl-row" not in xl_out_html
     assert "名称\t值" in xl_out_tsv and "lr\t3e-4" in xl_out_tsv
 
-    print("[OK] All 8 user feedback edge cases + preview selection copy passed cleanly")
+    # 5. Table with |Q|, |\Sigma|, |\Delta| inside inline math must NOT split into extra columns
+    pipe_table_md = r"""| 符号 | 形状 / 域 | 含义 |
+| --- | --- | --- |
+| $\mathbf{p}_t = sg_\theta(s_t)$ | $\Delta^{|\Sigma|}$（行向量） | 神经符号接地器输出的符号概率分布 |
+| $\mathbf{M}_t[i]$ | $\{0, 1\}^{|Q| \times |Q|}$ | 符号 $i \in \Sigma$ 对应的行随机转移矩阵 |
+| $y_t \in \{0, \dots, |\Delta|-1\}$ | 标量类别索引 | 时刻 $t$ 环境返回的真实奖励档位 |
+"""
+    from src.core.table_parser import extract_markdown_tables
+
+    parsed_tbls = extract_markdown_tables(pipe_table_md)
+    assert len(parsed_tbls) == 1
+    assert all(len(r) == 3 for r in parsed_tbls[0]), f"Expected 3 cols, got {[len(r) for r in parsed_tbls[0]]}"
+    assert parsed_tbls[0][2][1] == r"$\{0, 1\}^{|Q| \times |Q|}$"
+    pt_res = convert_content(pipe_table_md, TargetFormat.WORD)
+    assert pt_res.formula_report.failed == 0
+    with tempfile.TemporaryDirectory() as td:
+        p_out = export_result(pt_res, Path(td) / "pipe_table.pptx")
+        d_out = export_result(pt_res, Path(td) / "pipe_table.docx")
+        with zipfile.ZipFile(p_out) as z:
+            s_xml = z.read("ppt/slides/slide1.xml").decode("utf-8")
+            assert r"$\Delta^{" not in s_xml, "PPTX table split inline math on |"
+        with zipfile.ZipFile(d_out) as z:
+            d_xml = z.read("word/document.xml").decode("utf-8")
+            assert r"$\Delta^{" not in d_xml, "DOCX table split inline math on |"
+
+    print("[OK] All user feedback edge cases + pipe-in-math table + preview selection copy passed cleanly")
 
 
 def test_gui_instantiation() -> None:

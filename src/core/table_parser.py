@@ -69,14 +69,58 @@ def _is_separator_row(line: str) -> bool:
 
 
 def _split_row(line: str) -> list[str]:
+    """Split a Markdown table row on '|' outside $...$ inline math and `...` inline code."""
     s = line.strip()
     if s.startswith("|"):
         s = s[1:]
     if s.endswith("|") and not s.endswith("\\|"):
         s = s[:-1]
-    # Split on unescaped |
-    cells = re.split(r"(?<!\\)\|", s)
-    return [c.strip().replace("\\|", "|").replace("<br>", "\n").replace("<br/>", "\n") for c in cells]
+
+    cells: list[str] = []
+    buf: list[str] = []
+    in_math = False
+    in_code = False
+    i = 0
+    n = len(s)
+
+    while i < n:
+        ch = s[i]
+        # Handle backslash escapes
+        if ch == "\\" and i + 1 < n:
+            nxt = s[i + 1]
+            if not in_code and not in_math and nxt == "|":
+                buf.append("|")
+                i += 2
+                continue
+            buf.append(ch)
+            buf.append(nxt)
+            i += 2
+            continue
+
+        if ch == "`" and not in_math:
+            in_code = not in_code
+            buf.append(ch)
+            i += 1
+            continue
+
+        if ch == "$" and not in_code:
+            in_math = not in_math
+            buf.append(ch)
+            i += 1
+            continue
+
+        if ch == "|" and not in_math and not in_code:
+            cell = "".join(buf).strip().replace("<br>", "\n").replace("<br/>", "\n")
+            cells.append(cell)
+            buf = []
+            i += 1
+            continue
+
+        buf.append(ch)
+        i += 1
+
+    cells.append("".join(buf).strip().replace("<br>", "\n").replace("<br/>", "\n"))
+    return cells
 
 
 def _format_cell_html(cell: str, keep_format: bool) -> str:
